@@ -1,15 +1,16 @@
 import { test } from '@playwright/test';
-import cases from '../data/board-cases.json' with { type: 'json' };
-import { openProject, signIn, verifyTask } from '../support/board.js';
+import boardCases from '../data/board-cases.json' with { type: 'json' };
+import { signIn, openProject, verifyTask } from '../support/board.js';
 
-test.beforeEach(async ({ page }) => {
-  await test.step('Sign in to the demo', () => signIn(page));
+test.beforeEach('Sign in through the demo login form', async ({ page }) => {
+  await signIn(page);
 });
 
-for (const scenario of cases) {
+for (const scenario of boardCases) {
   const { project, column, task } = scenario;
+
   test(`${project} | ${column} | ${task}`, async ({ page }) => {
-    await test.step(`Open ${project}`, () => openProject(page, project));
-    await test.step(`Check the card and its tags in ${column}`, () => verifyTask(page, scenario));
+    await test.step(`Open the ${project} board`, () => openProject(page, project));
+    await test.step(`Verify "${task}" and its tags in ${column}`, () => verifyTask(page, scenario));
   });
 }

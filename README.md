@@ -1,40 +1,38 @@
-# LoopQA project board tests
+# LoopQA board evaluation
 
-Six independent Playwright tests cover the Web Application and Mobile Application boards. Each row in the JSON file specifies a project, column, task title, and complete set of expected tags.
+Six JavaScript tests check task placement and tags in the Web Application and Mobile Application boards. They run against the [assigned demo](https://create-asana-like-pr-39y5.bolt.host/).
 
-## Run the suite
+## Run on Windows
 
-Use Node.js 22.12 or newer. From the project folder, install the dependencies and Chromium.
+Open this folder in VS Code and start a Command Prompt terminal. Use Node.js 22.12 or newer.
 
-```sh
+```bat
 npm ci
 npx playwright install chromium
+copy .env.example .env
 ```
 
-On Linux systems that need browser libraries, use `npx playwright install --with-deps chromium`.
+Open `.env` and enter `DEMO_USERNAME` and `DEMO_PASSWORD` from the assessment. You may also supply them as environment variables. Run all six cases in one visible browser worker, then open the report.
 
-Copy `.env.example` to `.env` and set the demo username and password from the evaluation brief. On Windows PowerShell, use `Copy-Item .env.example .env`. On macOS or Linux, use `cp .env.example .env`. The same variables can also be set in your shell.
-
-```sh
-npm test
+```bat
+npm test -- --headed --workers=1
 npm run report
 ```
 
-To run one case, use `npm test -- --grep "Offline mode"`. To run with a visible browser, use `npm test -- --headed`.
+For a headless run, use `npm test`. To run a single case, use `npm test -- --grep "Offline mode"`. Leave the report terminal running while viewing the results.
 
-## What each test verifies
+## How a scenario works
 
-1. Sign in through the login form in a fresh browser context. The Logout button confirms that authentication succeeded.
-2. Choose the project in the navigation and check the active board heading.
-3. Find the named column in the main board. Its heading includes the current card count.
-4. Find the exact task heading inside that column. Count the badges on its card and check each expected label for visibility. Badge order may change.
+Each entry in [board-cases.json](data/board-cases.json) defines a project, column, task title, and expected tags. [board.spec.js](tests/board.spec.js) registers a separate test for each entry. Each gets a fresh browser context and signs in through the login form.
 
-## Add a case
+[board.js](support/board.js) opens the requested project and verifies the active board heading. It finds the task inside the named column, then checks the badges on that specific card. The badges must all be visible and match the full list of labels, in any order.
 
-Add one object to `data/board-cases.json`. The loop in `tests/board.spec.js` creates a separately reported test for each object. The board interactions and assertions live in `support/board.js`.
+To cover another task, add one object to the JSON array with the same four fields. Its project, column, and task title appear in the test name and HTML report.
 
-The HTML report groups the login, navigation, and card checks into named steps. Failed tests include a screenshot. Local credentials, screenshots, and generated reports are excluded from Git.
+## Reading failures
 
-## Verification
+Open the failed case in the HTML report to find the first failed step and its screenshot. A connection error at `page.goto('/')` means the browser could not load the login page. No card or tag assertion has run at that point.
 
-On December 5, 2026, all six cases passed against the hosted demo in headless Chromium 143 using Playwright 1.57.0, two workers, and zero retries. The run took 24.5 seconds.
+## Windows CI
+
+The [Windows assessment workflow](https://github.com/nirajmohabey/loopqa-evaluation/actions/workflows/assessment.yml) runs the same six tests headlessly against the assigned demo. To run it in your own copy, set the repository Actions secrets `LOOPQA_DEMO_USERNAME` and `LOOPQA_DEMO_PASSWORD`, then select **Run workflow**. The job log shows each scenario and the final result.

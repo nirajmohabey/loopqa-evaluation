@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 export async function signIn(page) {
   const { DEMO_USERNAME, DEMO_PASSWORD } = process.env;
   if (!DEMO_USERNAME || !DEMO_PASSWORD) {
-    throw new Error('Set DEMO_USERNAME and DEMO_PASSWORD in .env using the evaluation brief.');
+    throw new Error('Set DEMO_USERNAME and DEMO_PASSWORD in .env using the assessment brief.');
   }
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -14,27 +14,29 @@ export async function signIn(page) {
 }
 
 export async function openProject(page, project) {
-  const projectName = page.getByRole('heading', { name: project, exact: true });
-  await page.getByRole('navigation').getByRole('button').filter({ has: projectName }).click();
-  await expect(page.getByRole('banner').getByRole('heading', { name: project, exact: true }))
-    .toBeVisible();
+  const name = page.getByRole('heading', { name: project, exact: true });
+  const navigation = page.getByRole('navigation');
+  await navigation.getByRole('button').filter({ has: name }).click();
+  await expect(page.getByRole('banner').getByRole('heading', { name: project, exact: true })).toBeVisible();
 }
 
 export async function verifyTask(page, { column, task, tags }) {
-  // The column heading includes a changing task count, e.g. "To Do (2)".
-  const columnName = column.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const heading = page.getByRole('main').getByRole('heading', {
-    level: 2, name: new RegExp(`^${columnName}\\s*\\(\\d+\\)$`)
+  // Column headings include a live card count, for example "To Do (2)".
+  const escapedColumn = column.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const columnHeading = page.getByRole('main').getByRole('heading', {
+    level: 2, name: new RegExp(`^${escapedColumn}\\s*\\(\\d+\\)$`)
   });
-  await expect(heading).toBeVisible();
+  await expect(columnHeading).toBeVisible();
 
-  // The board renders each column and card as the direct parent of its heading.
-  const title = heading.locator('..').getByRole('heading', { level: 3, name: task, exact: true });
-  await expect(title).toBeVisible();
-  const card = title.locator('..');
-  const badges = card.locator('span.rounded-full');
+  // The column and card containers are the parents of their respective headings.
+  const cardTitle = columnHeading.locator('..').getByRole('heading', { level: 3, name: task, exact: true });
+  await expect(cardTitle).toBeVisible();
+  const badges = cardTitle.locator('..').locator('span.rounded-full');
   await expect(badges).toHaveCount(tags.length);
-  for (const tag of tags) {
-    await expect(badges.and(card.getByText(tag, { exact: true }))).toBeVisible();
-  }
+
+  const expected = [...tags].sort();
+  await expect.poll(async () => {
+    const labels = await badges.filter({ visible: true }).allTextContents();
+    return labels.map(label => label.trim()).sort();
+  }, { message: `Check the visible tags on "${task}"` }).toEqual(expected);
 }
