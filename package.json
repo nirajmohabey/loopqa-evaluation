@@ -1,0 +1,13 @@
+{
+  "name": "loopqa-board-evaluation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Data-driven Playwright checks for the LoopQA project board evaluation.",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "test": "node --env-file-if-exists=.env ./node_modules/@playwright/test/cli.js test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": { "@playwright/test": "1.57.0" }
+}
