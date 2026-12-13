@@ -1,0 +1,18 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "LoopQA: Run all six tests in Chromium",
+      "type": "npm",
+      "script": "test:headed",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "LoopQA: Open the latest HTML report",
+      "type": "npm",
+      "script": "report",
+      "problemMatcher": []
+    }
+  ]
+}

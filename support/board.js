@@ -6,7 +6,16 @@ export async function signIn(page) {
     throw new Error('Set DEMO_USERNAME and DEMO_PASSWORD in .env using the assessment brief.');
   }
 
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+  } catch (error) {
+    if (!error.message.includes('net::ERR_')) throw error;
+    throw new Error(
+      'Could not reach the demo login page. No board was opened. ' +
+      'Check the demo URL in your browser and use a trusted network that allows it.',
+      { cause: error }
+    );
+  }
   await page.getByLabel('Username', { exact: true }).fill(DEMO_USERNAME);
   await page.getByLabel('Password', { exact: true }).fill(DEMO_PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

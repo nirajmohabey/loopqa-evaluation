@@ -1,6 +1,7 @@
 node_modules/
 .env
 playwright-report/
+windows-report/
 test-results/
 *.mp4
 *.mkv

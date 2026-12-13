@@ -4,22 +4,22 @@ Six JavaScript tests check task placement and tags in the Web Application and Mo
 
 ## Run on Windows
 
-Open this folder in VS Code and start a Command Prompt terminal. Use Node.js 22.12 or newer.
+Open [LoopQA.code-workspace](LoopQA.code-workspace) in VS Code and start a Command Prompt terminal. Use Node.js 22.12 or newer. Run the setup commands once per checkout.
 
 ```bat
 npm ci
 npx playwright install chromium
-copy .env.example .env
+if not exist .env copy .env.example .env
 ```
 
-Open `.env` and enter `DEMO_USERNAME` and `DEMO_PASSWORD` from the assessment. You may also supply them as environment variables. Run all six cases in one visible browser worker, then open the report.
+Open `.env` and enter `DEMO_USERNAME` and `DEMO_PASSWORD` from the assessment. The Playwright config loads this file for npm, the Playwright CLI and the VS Code Testing panel. Existing environment variables take precedence. Run all six cases in one visible browser worker, then open the report.
 
 ```bat
-npm test -- --headed --workers=1
+npm run test:headed
 npm run report
 ```
 
-For a headless run, use `npm test`. To run a single case, use `npm test -- --grep "Offline mode"`. Leave the report terminal running while viewing the results.
+In VS Code, **Tasks → Run Test Task** runs the same headed suite. For a headless run, use `npm test`. To run a single case, use `npm test -- --grep "Offline mode"`. Leave the report terminal running while viewing the results.
 
 ## How a scenario works
 
@@ -33,6 +33,14 @@ To cover another task, add one object to the JSON array with the same four field
 
 Open the failed case in the HTML report to find the first failed step and its screenshot. A connection error at `page.goto('/')` means the browser could not load the login page. No card or tag assertion has run at that point.
 
+If every case shows `ERR_SSL_PROTOCOL_ERROR` or `ERR_CONNECTION_REFUSED`, open the [demo login page](https://create-asana-like-pr-39y5.bolt.host/) in a browser on the same computer. If a network filter blocks the site, switch to a trusted connection where the login page loads, then rerun the suite. Keep certificate checks enabled.
+
+If an authorized VPN resolves only the demo hostname to `127.0.0.1`, you can set `DEMO_IPV4` in the ignored `.env` to a verified current address for that hostname. The override applies only to the assigned host in Playwright's Chromium browser. The URL and TLS certificate checks stay unchanged. Remove the setting when normal DNS works again, or update it if the address changes.
+
+The HTML report and `test-results/.last-run.json` describe the local run. A successful GitHub Actions job does not update either file. Refresh any open report tab after rerunning.
+
 ## Windows CI
 
 The [Windows assessment workflow](https://github.com/nirajmohabey/loopqa-evaluation/actions/workflows/assessment.yml) runs the same six tests headlessly against the assigned demo. To run it in your own copy, set the repository Actions secrets `LOOPQA_DEMO_USERNAME` and `LOOPQA_DEMO_PASSWORD`, then select **Run workflow**. The job log shows each scenario and the final result.
+
+Successful runs publish `loopqa-windows-report` for 14 days. Download and extract it to a separate folder to view the hosted HTML report and last-run file. The workflow checks the embedded report data for login credentials before upload.

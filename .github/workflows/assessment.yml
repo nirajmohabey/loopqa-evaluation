@@ -22,7 +22,34 @@ jobs:
       - run: npm ci
       - run: npx playwright install chromium
       - name: Run against the assigned demo
-        run: npm test -- --workers=1
+        run: |
+          npm test -- --workers=1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Check the embedded step data before sharing a report on the public repository.
+          $html = Get-Content -Raw -LiteralPath playwright-report/index.html
+          if ($html -notmatch 'data:application/zip;base64,([A-Za-z0-9+/=]+)</script>') {
+            throw 'Cannot inspect Playwright report'
+          }
+          $zip = Join-Path $env:RUNNER_TEMP 'report.zip'
+          $data = Join-Path $env:RUNNER_TEMP 'report-data'
+          [IO.File]::WriteAllBytes($zip, [Convert]::FromBase64String($Matches[1]))
+          Expand-Archive -LiteralPath $zip -DestinationPath $data
+          if (!(Test-Path -LiteralPath "$data/report.json")) { throw 'Missing report data' }
+          $values = @($env:DEMO_USERNAME, $env:DEMO_PASSWORD)
+          if (Get-ChildItem -LiteralPath $data -File -Recurse | Select-String -List -SimpleMatch -CaseSensitive -Pattern $values) {
+            throw 'Login details found in report. Upload cancelled.'
+          }
         env:
           DEMO_USERNAME: ${{ secrets.LOOPQA_DEMO_USERNAME }}
           DEMO_PASSWORD: ${{ secrets.LOOPQA_DEMO_PASSWORD }}
+      - name: Upload passing Playwright report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: loopqa-windows-report
+          path: |
+            playwright-report/index.html
+            test-results/.last-run.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
