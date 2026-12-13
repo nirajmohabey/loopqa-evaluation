@@ -21,6 +21,8 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npx playwright install chromium
+      - name: Check board assertions and report redaction offline
+        run: npm run test:checks
       - name: Run against the assigned demo
         run: |
           npm test -- --workers=1
@@ -36,6 +38,16 @@ jobs:
           [IO.File]::WriteAllBytes($zip, [Convert]::FromBase64String($Matches[1]))
           Expand-Archive -LiteralPath $zip -DestinationPath $data
           if (!(Test-Path -LiteralPath "$data/report.json")) { throw 'Missing report data' }
+          $report = Get-Content -Raw -LiteralPath "$data/report.json" | ConvertFrom-Json
+          $last = Get-Content -Raw -LiteralPath test-results/.last-run.json | ConvertFrom-Json
+          $cases = Get-Content -Raw -LiteralPath data/board-cases.json | ConvertFrom-Json
+          $titles = $cases | ForEach-Object { "$($_.project) | $($_.column) | $($_.task)" }
+          if ($cases.Count -lt 6 -or !$report.stats.ok -or $report.stats.total -ne $cases.Count -or
+              $report.stats.expected -ne $cases.Count -or $last.status -ne 'passed' -or
+              $last.failedTests -isnot [array] -or $last.failedTests.Count -ne 0 -or
+              (Compare-Object $titles $report.files.tests.title -CaseSensitive)) {
+            throw 'The two reports must confirm the full set of board scenarios passed.'
+          }
           $values = @($env:DEMO_USERNAME, $env:DEMO_PASSWORD)
           if (Get-ChildItem -LiteralPath $data -File -Recurse | Select-String -List -SimpleMatch -CaseSensitive -Pattern $values) {
             throw 'Login details found in report. Upload cancelled.'

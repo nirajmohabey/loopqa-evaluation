@@ -21,6 +21,8 @@ npm run report
 
 In VS Code, **Tasks → Run Test Task** runs the same headed suite. For a headless run, use `npm test`. To run a single case, use `npm test -- --grep "Offline mode"`. Leave the report terminal running while viewing the results.
 
+Run `npm run test:checks` for offline regression tests of visible tag text, incomplete cases and login error redaction. They use local Chromium and leave the live test reports untouched.
+
 ## How a scenario works
 
 Each entry in [board-cases.json](data/board-cases.json) defines a project, column, task title, and expected tags. [board.spec.js](tests/board.spec.js) registers a separate test for each entry. Each gets a fresh browser context and signs in through the login form.
@@ -37,10 +39,12 @@ If every case shows `ERR_SSL_PROTOCOL_ERROR` or `ERR_CONNECTION_REFUSED`, open t
 
 If an authorized VPN resolves only the demo hostname to `127.0.0.1`, you can set `DEMO_IPV4` in the ignored `.env` to a verified current address for that hostname. The override applies only to the assigned host in Playwright's Chromium browser. The URL and TLS certificate checks stay unchanged. Remove the setting when normal DNS works again, or update it if the address changes.
 
-The HTML report and `test-results/.last-run.json` describe the local run. A successful GitHub Actions job does not update either file. Refresh any open report tab after rerunning.
+`npm run test:headed` and `npm test` refresh both `playwright-report/index.html` and `test-results/.last-run.json`. A filtered CLI run records only the selected cases. Rerun the full suite before using these files as submission evidence.
+
+The VS Code Testing panel and Playwright UI mode write to `playwright-interactive/report/index.html`. Their test server does not update the CLI's `.last-run.json`. Test discovery with `--list` leaves saved reports alone. GitHub Actions keeps a separate copy of its own results.
 
 ## Windows CI
 
 The [Windows assessment workflow](https://github.com/nirajmohabey/loopqa-evaluation/actions/workflows/assessment.yml) runs the same six tests headlessly against the assigned demo. To run it in your own copy, set the repository Actions secrets `LOOPQA_DEMO_USERNAME` and `LOOPQA_DEMO_PASSWORD`, then select **Run workflow**. The job log shows each scenario and the final result.
 
-Successful runs publish `loopqa-windows-report` for 14 days. Download and extract it to a separate folder to view the hosted HTML report and last-run file. The workflow checks the embedded report data for login credentials before upload.
+Successful runs publish `loopqa-windows-report` for 14 days. Download and extract it to a separate folder to view the hosted HTML report and last-run file. Before upload, the workflow checks the expected scenario names and pass count, the last-run status and the embedded report data for login credentials.

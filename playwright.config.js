@@ -9,12 +9,22 @@ const baseURL = 'https://create-asana-like-pr-39y5.bolt.host/';
 const demoIP = process.env.DEMO_IPV4;
 if (demoIP && !isIPv4(demoIP)) throw new Error('DEMO_IPV4 must be a single IPv4 address.');
 
+// The VS Code test server and UI mode don't write the CLI's .last-run.json.
+const interactive = process.argv[2] === 'test-server' ||
+  process.argv.some(arg => /^--ui(?:-host|-port)?(?:=|$)/.test(arg));
+const reportFolder = interactive ? 'playwright-interactive/report' : 'playwright-report';
+
 export default defineConfig({
   testDir: './tests',
+  outputDir: interactive ? 'playwright-interactive/results' : 'test-results',
   fullyParallel: true,
   workers: 2,
   forbidOnly: Boolean(process.env.CI),
-  reporter: [['./support/redact-inputs.js'], ['list'], ['html', { open: 'never' }]],
+  reporter: process.argv.includes('--list') ? [['list']] : [
+    ['./support/redact-inputs.js'],
+    ['list'],
+    ['html', { open: 'never', outputFolder: reportFolder }]
+  ],
   use: {
     baseURL,
     browserName: 'chromium',

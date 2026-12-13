@@ -26,26 +26,35 @@ export async function openProject(page, project) {
   const name = page.getByRole('heading', { name: project, exact: true });
   const navigation = page.getByRole('navigation');
   await navigation.getByRole('button').filter({ has: name }).click();
-  await expect(page.getByRole('banner').getByRole('heading', { name: project, exact: true })).toBeVisible();
+  const active = page.getByRole('banner').getByRole('heading', { name: project, exact: true });
+  await expect(active).toBeVisible();
+  await expect(active).toHaveText(project, { useInnerText: true });
 }
 
 export async function verifyTask(page, { column, task, tags }) {
+  if (!task?.trim() || !column?.trim() || !Array.isArray(tags)) {
+    throw new Error('Each board case needs a task title, column and array of tags.');
+  }
   // Column headings include a live card count, for example "To Do (2)".
   const escapedColumn = column.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const columnName = new RegExp(`^${escapedColumn}\\s*\\(\\d+\\)$`);
   const columnHeading = page.getByRole('main').getByRole('heading', {
-    level: 2, name: new RegExp(`^${escapedColumn}\\s*\\(\\d+\\)$`)
+    level: 2, name: columnName
   });
   await expect(columnHeading).toBeVisible();
+  await expect(columnHeading).toHaveText(columnName, { useInnerText: true });
 
   // The column and card containers are the parents of their respective headings.
   const cardTitle = columnHeading.locator('..').getByRole('heading', { level: 3, name: task, exact: true });
   await expect(cardTitle).toBeVisible();
+  await expect(cardTitle).toHaveText(task, { useInnerText: true });
   const badges = cardTitle.locator('..').locator('span.rounded-full');
   await expect(badges).toHaveCount(tags.length);
 
   const expected = [...tags].sort();
   await expect.poll(async () => {
-    const labels = await badges.filter({ visible: true }).allTextContents();
-    return labels.map(label => label.trim()).sort();
+    return badges.filter({ visible: true }).evaluateAll(elements => elements
+      .filter(badge => badge.checkVisibility({ opacityProperty: true }))
+      .map(badge => badge.innerText.trim()).sort());
   }, { message: `Check the visible tags on "${task}"` }).toEqual(expected);
 }
