@@ -39,3 +39,45 @@ test('a failed fill keeps its diagnostic without the entered value', () => {
     else process.env.DEMO_PASSWORD = previous;
   }
 });
+
+test('overlapping credentials are fully redacted in step and result diagnostics', () => {
+  const previous = { DEMO_USERNAME: process.env.DEMO_USERNAME, DEMO_PASSWORD: process.env.DEMO_PASSWORD };
+  try {
+    for (const [username, password] of [
+      ['admin', 'admin-secret'],
+      ['admin-secret', 'admin'],
+      ['admin', 'admin'],
+      ['', 'admin-secret'],
+    ]) {
+      process.env.DEMO_USERNAME = username;
+      process.env.DEMO_PASSWORD = password;
+      const reporter = new RedactInputs();
+      const input = username.length > password.length ? username : password;
+      const diagnostic = () => ({
+        message: `Cannot fill "${input}"`,
+        stack: `fill(${input})`,
+        value: input,
+        cause: { message: `Attempted ${input}`, cause: { value: input } },
+      });
+      const step = { category: 'pw:api', title: `Fill "${input}" Password`, error: diagnostic() };
+      const result = { errors: [diagnostic()] };
+      reporter.onStepBegin(null, result, step);
+      reporter.onStepEnd(null, result, step);
+      reporter.onTestEnd(null, result);
+      assert.equal(step.title, 'Fill Password');
+      for (const error of [step.error, ...result.errors]) {
+        assert.deepEqual(error, {
+          message: 'Cannot fill "[redacted]"',
+          stack: 'fill([redacted])',
+          value: '[redacted]',
+          cause: { message: 'Attempted [redacted]', cause: { value: '[redacted]' } },
+        });
+      }
+    }
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
