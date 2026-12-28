@@ -43,8 +43,12 @@ If an authorized VPN resolves only the demo hostname to `127.0.0.1`, you can set
 
 The VS Code Testing panel and Playwright UI mode write to `playwright-interactive/report/index.html`. Their test server does not update the CLI's `.last-run.json`. Test discovery with `--list` leaves saved reports alone. GitHub Actions keeps a separate copy of its own results.
 
+## Offline CI
+
+The [offline checks workflow](.github/workflows/checks.yml) runs `npm run test:checks` on every pull request and on each push to `main`. It uses no login details and never opens the demo site.
+
 ## Windows CI
 
-The [Windows assessment workflow](https://github.com/nirajmohabey/loopqa-evaluation/actions/workflows/assessment.yml) runs the same six tests headlessly against the assigned demo. To run it in your own copy, set the repository Actions secrets `LOOPQA_DEMO_USERNAME` and `LOOPQA_DEMO_PASSWORD`, then select **Run workflow**. The job log shows each scenario and the final result.
+The [Windows assessment workflow](https://github.com/nirajmohabey/loopqa-evaluation/actions/workflows/assessment.yml) runs the same six tests headlessly against the assigned demo. To run it in your own copy, set the repository Actions secrets `LOOPQA_DEMO_USERNAME` and `LOOPQA_DEMO_PASSWORD`, then select **Run workflow**. This live run starts only by hand. The job log shows each scenario and the final result.
 
 Successful runs publish `loopqa-windows-report` for 14 days. Download and extract it to a separate folder to view the hosted HTML report and last-run file. Before upload, the workflow checks the expected scenario names and pass count, the last-run status and the embedded report data for login credentials.
